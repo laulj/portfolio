@@ -1,18 +1,18 @@
 # syntax=docker/dockerfile:1
 
 # ---------------------------------------------------------------------------
-# Frontend: the webpack bundles
+# Frontend: the pages, built with Vite
 # ---------------------------------------------------------------------------
 FROM node:24-slim AS frontend
 
-WORKDIR /app/portfolio
+WORKDIR /app/frontend
 
 # Dependencies first, so this layer is reused while the app changes
-COPY portfolio/package.json portfolio/package-lock.json ./
+COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 
-COPY portfolio/ ./
-RUN npm run collect
+COPY frontend/ ./
+RUN npm run build
 
 # ---------------------------------------------------------------------------
 # Runtime: no JS toolchain and no compilers
@@ -23,18 +23,16 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PORT=8000
 
-WORKDIR /app
+WORKDIR /app/portfolio
 
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt \
-    && useradd --system --create-home app
+    && useradd --system --create-home app \
+    && chown app:app .
 
-COPY --chown=app:app portfolio/ ./portfolio/
-COPY --from=frontend --chown=app:app /app/portfolio/assets ./portfolio/assets
-COPY --from=frontend --chown=app:app /app/portfolio/webpack-stats.json ./portfolio/
+COPY --chown=app:app portfolio/ ./
+COPY --from=frontend --chown=app:app /app/portfolio/frontend_build ./frontend_build
 
-WORKDIR /app/portfolio
-RUN chown app:app .
 USER app
 EXPOSE 8000
 

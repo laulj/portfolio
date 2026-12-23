@@ -4,18 +4,19 @@ from .settings import DEBUG
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
-WEBPACK_LOADER = {
-    'DEFAULT': {
-        'BUNDLE_DIR_NAME': 'dist/',
-        'STATS_FILE': str(BASE_DIR / 'webpack-stats.json'),
-    }
-}
+# `npm run build` in frontend/ writes the pages here
+FRONTEND_BUILD = BASE_DIR / 'frontend_build'
 
-# Static files are served by WhiteNoise, so no separate file host is needed. In
-# production the file names carry a content hash and can be cached for good.
+# Static files are served by WhiteNoise, so no separate file host is needed
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_DIRS = [BASE_DIR / 'assets']
+STATICFILES_DIRS = [FRONTEND_BUILD] if FRONTEND_BUILD.exists() else []
+
+
+def WHITENOISE_IMMUTABLE_FILE_TEST(path, url):
+    """Vite puts a content hash in the names under assets/: cache those for good."""
+    return url.startswith('/static/assets/')
+
 
 # Uploaded profile images
 MEDIA_URL = '/media/'
@@ -27,7 +28,7 @@ STORAGES = {
         'BACKEND': (
             'django.contrib.staticfiles.storage.StaticFilesStorage'
             if DEBUG
-            else 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+            else 'whitenoise.storage.CompressedStaticFilesStorage'
         ),
     },
 }

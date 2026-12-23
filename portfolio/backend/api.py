@@ -27,7 +27,21 @@ def own_or_404(owned, pk):
     return found
 
 
-def api(*methods):
+class BadJson(Exception):
+    """The body is not a JSON object."""
+
+
+def read_json(request):
+    try:
+        data = json.loads(request.body)
+    except ValueError:
+        raise BadJson
+    if not isinstance(data, dict):
+        raise BadJson
+    return data
+
+
+def api(*methods, reads_json=True):
     """Signed in users only, listed methods only, and JSON in and out."""
 
     def decorator(view):
@@ -39,15 +53,12 @@ def api(*methods):
                 response = problem("This method is not allowed here.", 405)
                 response["Allow"] = ", ".join(methods)
                 return response
-            if request.method in ("POST", "PUT"):
-                try:
-                    request.json = json.loads(request.body)
-                except ValueError:
-                    return problem("The request is not valid JSON.", 400)
-                if not isinstance(request.json, dict):
-                    return problem("The request must be a JSON object.", 400)
             try:
+                if reads_json and request.method in ("POST", "PUT"):
+                    request.json = read_json(request)
                 return view(request, *args, **kwargs)
+            except BadJson:
+                return problem("The request must be a JSON object.", 400)
             except NotFound:
                 return problem("Not found.", 404)
             except market.MarketUnavailable:
@@ -56,6 +67,10 @@ def api(*methods):
         return wrapper
 
     return decorator
+
+
+def unknown(request):
+    return problem("Not found.", 404)
 
 
 def problem(message, status, fields=None):
@@ -212,8 +227,13 @@ def history(request, portfolio_id):
     candles = {coin: market.candles(coin, symbol, start, now) for coin, symbol in symbols.items()}
     prices = {coin.id: coin.price for coin in market.coins_by_id(symbols).values()}
     points = ledger.net_worth_history([tx.as_trade() for tx in transactions], candles, now, prices)
+    # The chart works in whole seconds and accepts each one only once
+    by_second = {int(point.time.timestamp()): point for point in points}
     return JsonResponse({
-        "points": [{"time": int(time.timestamp()), "value": round(float(value), 2)} for time, value in points]
+        "points": [
+            {"time": second, "value": round(float(point.value), 2), "cost": round(float(point.cost), 2)}
+            for second, point in by_second.items()
+        ]
     })
 
 

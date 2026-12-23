@@ -7,7 +7,7 @@ updates:
     schedule: { interval: monthly }
     groups: { python: { patterns: ['*'] } }
   - package-ecosystem: npm
-    directory: /portfolio
+    directory: /frontend
     schedule: { interval: monthly }
     groups: { javascript: { patterns: ['*'] } }
   - package-ecosystem: github-actions

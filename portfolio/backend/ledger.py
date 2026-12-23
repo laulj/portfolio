@@ -87,8 +87,17 @@ def percent(profit, cost):
     return profit / cost * HUNDRED if cost else None
 
 
+@dataclass(frozen=True)
+class Point:
+    """At one moment: what the holdings were worth, and what they had cost."""
+
+    time: datetime
+    value: Decimal
+    cost: Decimal
+
+
 def net_worth_history(trades, candles, now=None, prices=None):
-    """``[(time, value)]`` from the first trade until ``now``.
+    """A ``Point`` per candle from the first trade until ``now``.
 
     ``candles`` holds ``[(time, price)]`` per coin, oldest first. A coin without
     candles is valued at the price it was last traded at. ``prices`` are the
@@ -124,15 +133,17 @@ def net_worth_history(trades, candles, now=None, prices=None):
         index = max(bisect_right(times[coin], moment) - 1, 0)
         return candles[coin][index][1]
 
-    def value(price_of):
-        return sum((p.quantity * price_of(coin) for coin, p in held.items() if p.quantity), ZERO)
-
-    points = []
-    for moment in [start, *moments]:
+    def point(moment, price_of):
         advance(moment)
-        points.append((moment, value(lambda coin: price_at(coin, moment))))
+        return Point(
+            moment,
+            value=sum((p.quantity * price_of(coin) for coin, p in held.items() if p.quantity), ZERO),
+            cost=sum((p.cost for p in held.values()), ZERO),
+        )
 
+    points = [
+        point(moment, lambda coin, moment=moment: price_at(coin, moment)) for moment in [start, *moments]
+    ]
     if now is not None and prices is not None and now > start:
-        advance(now)
-        points.append((now, value(lambda coin: prices.get(coin) or price_at(coin, now))))
+        points.append(point(now, lambda coin: prices.get(coin) or price_at(coin, now)))
     return points
