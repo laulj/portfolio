@@ -26,6 +26,6 @@ test.describe('overview', () => {
         await expect(page.locator('.nav-dashboard')).toBeVisible();
         await page.click('#dropdownMenuOffset');
         await expect(page.locator('#profile')).toBeVisible();
-        await expect(page.locator('a[href="/logout"]')).toBeVisible();
+        await expect(page.locator('form[action="/logout"] button')).toBeVisible();
     });
 });

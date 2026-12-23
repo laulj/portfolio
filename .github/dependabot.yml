@@ -1,0 +1,16 @@
+# One grouped pull request a month for each ecosystem. Security fixes still
+# arrive as soon as they are published.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule: { interval: monthly }
+    groups: { python: { patterns: ['*'] } }
+  - package-ecosystem: npm
+    directory: /portfolio
+    schedule: { interval: monthly }
+    groups: { javascript: { patterns: ['*'] } }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups: { actions: { patterns: ['*'] } }

@@ -5,6 +5,12 @@ $(document).ready(function () {
         return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     }
 
+    // Django refuses a request that changes data without this token. The logout
+    // form puts it on every signed in page.
+    const csrfHeaders = () => ({
+        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+    });
+
     // Custom interval hook
     function useInterval(callback, delay) {
         const savedCallback = React.useRef();
@@ -365,6 +371,7 @@ $(document).ready(function () {
             if (!ignore) {
                 let response = await fetch(`/portfolio/${parseInt(id)}`, {
                     method: 'POST',
+                    headers: csrfHeaders(),
                 })
                 // Get the response status
                 const responseStatus = response.status;

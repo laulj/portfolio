@@ -26,10 +26,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.14'
           cache: pip
-      # Pillow 9.4 has no wheel for Python 3.12, so it is compiled
-      - run: sudo apt-get update && sudo apt-get install -y libjpeg-dev zlib1g-dev
       - run: pip install -r requirements.txt
       - name: Committed migrations match the models
         working-directory: portfolio
@@ -46,14 +44,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.14'
           cache: pip
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
           cache-dependency-path: portfolio/package-lock.json
-      - run: sudo apt-get update && sudo apt-get install -y libjpeg-dev zlib1g-dev
       - run: pip install -r requirements.txt
       - run: npm ci
         working-directory: portfolio
@@ -81,12 +78,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t portfolio:ci .
-      - name: The container starts and answers
+      # Production settings, without HTTPS because this is localhost
+      - name: The container starts, answers and serves its own files
         run: |
-          docker run -d --name app -p 8000:8000 -e SECRET_KEY -e DEBUG portfolio:ci
-          for _ in $(seq 30); do
-            if curl -fsS -o /dev/null http://127.0.0.1:8000/login; then exit 0; fi
-            sleep 1
+          docker run -d --name app -p 8000:8000 -e SECRET_KEY -e DEBUG=False \
+            -e ALLOWED_HOSTS=127.0.0.1 -e SECURE_SSL_REDIRECT=False portfolio:ci
+          trap 'docker logs app' ERR
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors -o login.html http://127.0.0.1:8000/login
+          for file in $(grep -oE '/static/[^"]+' login.html | sort -u); do
+            echo "$file"
+            curl -fsS -o /dev/null "http://127.0.0.1:8000$file"
           done
-          docker logs app
-          exit 1
+          test "$(curl -s -o missing.html -w '%{http_code}' http://127.0.0.1:8000/no-such-page)" = 404
+          ! grep -q 'DEBUG = True' missing.html

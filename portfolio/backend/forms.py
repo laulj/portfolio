@@ -1,5 +1,4 @@
 import requests
-from bootstrap_datepicker_plus.widgets import DateTimePickerInput
 
 from django import forms
 from django.utils import timezone
@@ -11,7 +10,7 @@ def coingecko_symbols_lookup(symbol):
     """Look up data for symbol."""
     try:
         url = f"https://api.coingecko.com/api/v3/search?query={symbol}"
-        response = requests.get(url)
+        response = requests.get(url, timeout=10)
         response.raise_for_status()
     except requests.RequestException:
         return None
@@ -81,7 +80,10 @@ class TransactionForm(forms.ModelForm):
         exclude = ["user","symbol"]
         localized_fields = "__all__"
         widgets = {
-            "created_on": DateTimePickerInput(),
+            # The browser's own date and time picker
+            "created_on": forms.DateTimeInput(
+                attrs={"type": "datetime-local", "step": "1"}, format="%Y-%m-%dT%H:%M:%S"
+            ),
         }
 
     def __init__(self, *args, **kwargs):

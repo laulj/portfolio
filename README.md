@@ -62,12 +62,11 @@ Webpack loader is responsible for generating the corresponding JavaScript filepa
     - templates/
     - tests/ # _Django test-suite (models, views, JSON APIs, post-login journey)_
     - forms.py # _Django modelforms_
-    - storage*backend.py # \_S3 Boto Storage class, declared to store static files to Amazon S3 bucket in production*
   - media/ # _Dir. for media files_
   - portfolio # _Django App_
     - settings/
       - settings.py
-      - storage.py # _Webpack loader and Storage settings_
+      - storage.py # _Webpack loader, static and media file settings_
   - staticfiles/ # _Dir. for Django collected staticfiles when DEBUG is True_
   - .babelrc # _Config files for babel_
   - manage.py
@@ -101,37 +100,32 @@ Webpack loader is responsible for generating the corresponding JavaScript filepa
 
 ### Production
 
-`Dockerfile` is provided under the root directory. You may build the image to deploy on Heroku or run locally, the two environment variables must not be empty are:
-Command to build the docker image if your OS is arm64: `docker buildx build --platform linux/amd64 -t $repoName:tag  .`
+The `Dockerfile` in the root directory builds one image that serves everything,
+static files included. It needs these environment variables:
 
-1. Django SECRET_KEY,
-2. DEBUG
+1. `SECRET_KEY`
+2. `DEBUG=False`
+3. `ALLOWED_HOSTS`, for example `example.com`
+4. `CSRF_TRUSTED_ORIGINS`, for example `https://example.com`
 
-if DEBUG is `False`, static files are configured to upload to AWS S3 bucket, therefore, the following extra settings in .env are needed:
-
-    1. ALLOWED_HOSTS=$YOURHOSTNAMES
-    2. CSRF_TRUSTED_ORIGINS=$YOURDOMAINS
-    3. SECURE_SSL_REDIRECT=True
-    4. AWS_ACCESS_KEY_ID="YOUR AWS ACCESS KEY ID"
-    5. AWS_SECRET_ACCESS_KEY="YOUR AWS SECRET ACCESS KEY"
-    6. AWS_STORAGE_BUCKET_NAME="YOUR AWS STORAGE BUCKET NAME"
+HTTPS is enforced unless `SECURE_SSL_REDIRECT=False`, which is only meant for
+running the image on localhost.
 
 Deployed url: `https://cs50-portfolio.onrender.com/`
 
 #### What the image does
 
-The `Dockerfile` is a two-stage build (`builder` → runtime):
+The `Dockerfile` has two stages:
 
-- the `builder` stage installs the Python requirements into a virtualenv and runs
-  `npm ci` and `npm run collect`;
-- the runtime stage copies only that virtualenv and `/app`: the JS toolchain and
-  the compiler headers are not shipped, and the container runs as the non-root
-  `app` user;
+- the `frontend` stage runs `npm ci` and `npm run collect`;
+- the runtime stage installs the Python requirements and takes only the built
+  bundles from the first stage, so no JS toolchain is shipped. The container runs
+  as the non-root `app` user;
 - no secret is needed to build it: `.env` is listed in `.dockerignore`, and the
   runtime reads `SECRET_KEY` and `DEBUG` from the host environment;
 - on start the container applies the committed migrations, runs `collectstatic`
-  (which uploads to S3 when `DEBUG=False`) and serves the app on `$PORT`
-  (default `8000`);
+  and serves the app on `$PORT` (default `8000`). WhiteNoise serves the static
+  files with long-lived caching;
 - the SQLite database lives inside the container, so it is lost when the
   container is removed.
 
@@ -282,10 +276,6 @@ translate that 404 into an empty state ("Please add some transactions."), which 
 why the browser tests allow it while still failing on any other unexpected
 response.
 
-#### storage_backend.py
-
-Declaration of S3 storage classes for storing static and media files.
-
 #### webpack.config.js
 
 Configuring webpack loader to provide the bundled static files path to Django.
@@ -339,10 +329,6 @@ export SECRET_KEY=dev-only DEBUG=True
 cd portfolio
 python manage.py test backend -v 2
 ```
-
-`pydantic<2` is required by `django-bootstrap-datepicker-plus==5.0.3`, and
-`setuptools<82` by `django-widget-tweaks==1.4.12` (it imports `pkg_resources`);
-both are pinned in `requirements.txt`.
 
 Covered: login/logout/registration, the `@login_required` pages and JSON APIs,
 recording/editing/removing transactions (including the sell validation and

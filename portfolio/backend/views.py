@@ -19,7 +19,7 @@ from django.shortcuts import (
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import defaults
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 from django.views.decorators.debug import sensitive_post_parameters
 from django.core.exceptions import ObjectDoesNotExist
 from django.utils.translation import gettext_lazy as _
@@ -70,6 +70,7 @@ def login_view(request):
     return render(request, "backend/login.html", {"loginForm": loginForm, "next": next_url})
 
 
+@require_POST
 def logout_view(request):
     logout(request)
     return HttpResponseRedirect(reverse("backend:index"))
@@ -261,7 +262,6 @@ def userProfile(request):
     return render(request, "backend/userProfile.html", {"user": request.user, "registerForm": registerForm, "passwordChangeForm": passwordChangeForm})
 
 # -------------- API Routes --------------
-@csrf_exempt
 @login_required
 def portfolio(request):
     # Query for requested user's portfolios
@@ -279,7 +279,6 @@ def portfolio(request):
             "error": "GET request required."
         }, status=400)
 
-@csrf_exempt
 @login_required
 def portfolio_id(request, portf_id):
     # To Remove a portfolio
@@ -318,7 +317,6 @@ def portfolio_id(request, portf_id):
             "error": "POST request required."
         }, status=400)
 
-@csrf_exempt
 @login_required
 def tx(request, tx_id):
     # Query, alter, and remove for a specific transaction
@@ -373,7 +371,6 @@ def tx(request, tx_id):
             "error": "GET or PUT or POST request required."
         }, status=400)
 
-@csrf_exempt
 @login_required
 def txs(request):
     # Query for all transactions
@@ -393,7 +390,6 @@ def txs(request):
             "error": "GET request required."
         }, status=400)
 
-@csrf_exempt
 @login_required
 def txs_data(request, portfolio_id):
     # Query for requested transactions for specific portfolio

@@ -1,11 +1,5 @@
 var path = require("path");
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
-var webpack = require('webpack');
 var BundleTracker = require('webpack-bundle-tracker');
-const DEBUG = process.env.DEBUG;
-const AWS_STORAGE_BUCKET_NAME = process.env.AWS_STORAGE_BUCKET_NAME;
-const AWS_S3_CUSTOM_DOMAIN = `${AWS_STORAGE_BUCKET_NAME}.s3.amazonaws.com`;
-const AWS_LOCATION = 'static';
 
 module.exports = {
     mode: 'production',
@@ -19,13 +13,10 @@ module.exports = {
         transactionHistory: './assets/js/transactionHistory',
     },
 
-    output: DEBUG === "True" ? {
+    // Django serves the files, so the bundle map only needs their names
+    output: {
         path: path.resolve('./assets/dist/'),
         filename: "[name]-[fullhash].js",
-    } : {
-        path: path.resolve('./assets/dist/'),
-        filename: "[name]-[fullhash].js",
-        publicPath: `https://${AWS_S3_CUSTOM_DOMAIN}/${AWS_LOCATION}/dist/`,
     },
 
     plugins: [
