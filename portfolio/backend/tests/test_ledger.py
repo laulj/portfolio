@@ -81,7 +81,7 @@ class HistoryTests(SimpleTestCase):
 
     def values(self, trades, candles=None, **kwargs):
         points = net_worth_history(trades, self.candles if candles is None else candles, **kwargs)
-        return [value for _, value in points]
+        return [point.value for point in points]
 
     def test_every_point_values_all_coins_at_that_moments_price(self):
         """The old chart dropped at the second purchase."""
@@ -93,8 +93,12 @@ class HistoryTests(SimpleTestCase):
 
     def test_the_line_starts_at_the_first_purchase(self):
         points = net_worth_history([buy(1, 250, 1.5)], self.candles)
-        self.assertEqual(points[0], (day(1.5), 200))
-        self.assertEqual([time for time, _ in points[1:]], [day(2), day(3), day(4)])
+        self.assertEqual((points[0].time, points[0].value), (day(1.5), 200))
+        self.assertEqual([point.time for point in points[1:]], [day(2), day(3), day(4)])
+
+    def test_what_was_paid_follows_purchases_and_sales(self):
+        points = net_worth_history([buy(2, 100, 0), buy(2, 300, 1), sell(1, 900, 3)], self.candles)
+        self.assertEqual([point.cost for point in points], [200, 800, 800, 600, 600])
 
     def test_the_last_point_uses_the_current_price(self):
         values = self.values([buy(2, 100, 0)], now=day(4.5), prices={"bitcoin": D(999)})

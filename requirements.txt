@@ -1,7 +1,5 @@
 # Direct dependencies only; pip resolves the rest.
 Django==5.2.20
-django-webpack-loader==1.8.0
-django-widget-tweaks==1.5.1
 gunicorn==27.0.1
 Pillow==13.0.0
 python-dotenv==1.2.4

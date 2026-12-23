@@ -50,26 +50,28 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: portfolio/package-lock.json
+          cache-dependency-path: frontend/package-lock.json
       - run: pip install -r requirements.txt
       - run: npm ci
-        working-directory: portfolio
-      - run: npm run collect
-        working-directory: portfolio
-      - run: python manage.py migrate --noinput
-        working-directory: portfolio
+        working-directory: frontend
+      - name: Check types and build
+        run: npm run build
+        working-directory: frontend
+      - run: npm test
+        working-directory: frontend
       # Uses the Chrome that is installed on the runner
       - run: npm run e2e
-        working-directory: portfolio
+        working-directory: frontend
         env:
           E2E_PYTHON: python
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: ${{ !cancelled() }}
         with:
-          name: playwright-report
+          name: browser-tests
           path: |
-            portfolio/playwright-report/
-            portfolio/test-results/
+            frontend/playwright-report/
+            frontend/screens/
+            frontend/test-results/
           retention-days: 7
 
   container:
@@ -84,10 +86,14 @@ jobs:
           docker run -d --name app -p 8000:8000 -e SECRET_KEY -e DEBUG=False \
             -e ALLOWED_HOSTS=127.0.0.1 -e SECURE_SSL_REDIRECT=False portfolio:ci
           trap 'docker logs app' ERR
-          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors -o login.html http://127.0.0.1:8000/login
-          for file in $(grep -oE '/static/[^"]+' login.html | sort -u); do
+          app=http://127.0.0.1:8000
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors -o page.html $app/login
+          for file in $(grep -oE '/static/[^"]+' page.html | sort -u); do
             echo "$file"
-            curl -fsS -o /dev/null "http://127.0.0.1:8000$file"
+            curl -fsS -o /dev/null "$app$file"
           done
-          test "$(curl -s -o missing.html -w '%{http_code}' http://127.0.0.1:8000/no-such-page)" = 404
+          script=$(grep -oE '/static/assets/[^"]+\.js' page.html | head -1)
+          curl -fsSI "$app$script" | grep -i 'cache-control:.*immutable'
+          curl -fsS -o /dev/null $app/admin/login/
+          test "$(curl -s -o missing.html -w '%{http_code}' $app/api/no-such-page)" = 404
           ! grep -q 'DEBUG = True' missing.html

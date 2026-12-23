@@ -1,43 +1,17 @@
-# JS stuff
-*/node_modules
+# Only what the image needs: the app, the frontend's sources and requirements.txt
+*
+!requirements.txt
+!portfolio/
+!frontend/
 
-# Dev stuff
-.git
-.gitignore
-LICENSE
-README.md
-.vscode
-*/.vscode
-__pycache__
-*/__pycache__
-*/*/__pycache__
-*/*/*/__pycache__
-*.pyc
-portfolio_venv/
-*/media/user_*/
-*/db.sqlite3
-*/staticfiles/
-
-# Secrets: never copy .env into a layer. The runtime gets SECRET_KEY and DEBUG
-# from the host environment.
-.env
-.env.*
-
-# Rebuilt inside the image by `npm run collect` / `collectstatic`
-portfolio/assets/
-portfolio/webpack-stats.json
-portfolio/staticfiles/
-
-# Test-suites and tooling that the runtime image does not need
-portfolio/e2e/
+**/__pycache__/
+**/node_modules/
+**/*.sqlite3
 portfolio/backend/tests/
-portfolio/playwright.config.js
-playwright-report/
-test-results/
-
-# Agent / editor scaffolding
-.agents/
-.continue/
-
-# CI configuration (not needed inside the image)
-.github/
+portfolio/frontend_build/
+portfolio/media/
+portfolio/staticfiles/
+frontend/e2e/
+frontend/playwright-report/
+frontend/screens/
+frontend/test-results/

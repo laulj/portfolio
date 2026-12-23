@@ -1,39 +1,30 @@
-### Django ###
-*.log
-*.pot
+# Python
+__pycache__/
 *.pyc
-__pycache__
-local_settings.py
+/venv/
+/.venv/
+/portfolio_venv/
 
-# dependencies
+# Frontend
 node_modules/
-/portfolio/media/*
-portfolio_venv/
-/.pnp
-.pnp.js
-/venv
 
-# testing
-/coverage
-playwright-report/
-test-results/
-.playwright/
+# Made by the build, the app or the tests
+/portfolio/frontend_build/
+/portfolio/staticfiles/
+/portfolio/media/
+/frontend/playwright-report/
+/frontend/screens/
+/frontend/test-results/
+*.sqlite3
+*.sqlite3-journal
+*.log
 
-# production
-db.sqlite3
-/build
-assets/
-staticfiles/
-webpack-stats.json
-
-# misc
-.DS_Store
+# Secrets
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
 
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+# Editors and systems
+.DS_Store
+.idea/
+.vscode/

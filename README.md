@@ -1,398 +1,74 @@
-# CS50 Web Final Project - Portfolio
+# Portfolio Tracker
 
-Portfolio is the final project submission with respect to **CS50 Web Programming with Python and JavaScript.**
+Record what you paid for each coin and see what it is worth now. Prices come from
+[CoinGecko](https://www.coingecko.com) and price history from [Binance](https://www.binance.com).
 
-## Distinctiveness and Complexity
+- **Market:** coins by market value, with a search. No account needed.
+- **Dashboard:** net worth, profit, a chart over time and every holding, for each of your portfolios.
+- **Transactions:** what you bought and sold, to filter, edit and delete.
 
-Portfolio is neither a social or mail or e-commerce or wikipedia or search engine platform because it is a cryptocurrency portfolio platform that designed to help traders and investors to track their assets accurately by providing statistical information such as chart and totaling of networth and profit or loses. Portfolio leverages two APIs from Coingecko and Binance to provide user accurate market feeds. Furthermore, it supports multiple portfolios to facilitate different strategies.
-Market feeds utilized from Coingecko API involve:
+It started as the final project for CS50's Web Programming with Python and JavaScript.
 
-1. ranking,
-2. ticker symbol (icon),
-3. market capitalization,
-4. percentage changes in terms of 24 hours,
-5. 7 days, and
-6. 24 hours volume,
+## How it is built
 
-while queries from Binance API provides an 5s interval updates on the current price of each user's assets. The computation required to correctly display the data and derrived data such as current holding of each assets computed in USD with respect to the portfolio, construction of portfolio chart data, and others on the frontend have dramatically increased the complexity of the design and codes.
-To display the user total networth againsts time, TradingView lightweight chart is incoporated.
+| Part | What it is |
+| --- | --- |
+| `portfolio/backend/` | Django 5.2 app on SQLite. It answers under `/api/` in JSON. |
+| `portfolio/backend/ledger.py` | The maths: holdings, average cost, profit and the chart, worked out from the transactions alone. |
+| `portfolio/backend/market.py` | Prices and history, cached. When a service is down, the last known prices are used and the page says so. |
+| `frontend/` | The pages: React, TypeScript and plain CSS, built with Vite. Django serves the result. |
 
-The backend however, is responsible to verify the validity of the transaction order with the list of existing tickers queried from Coingecko API. Besides, it must verify if the user's asset balance is sufficient when handling a selling transaction.
+Profit is measured against the average cost. Buying two coins at $100 and $200 makes the average $150, and
+selling one leaves that average as it is.
 
-Furthermore, React-Spring is implemented to animate the components such as fading and scaling effects. Fade in and out are natural choices for animating changes in current price of an asset where green and red indicate increases and decreases respectively.
+## Work on it
 
-## Documentation
-
-### Specification
-
-- **Register & Login**: Users must be able to register new account and login with those that are already created.
-  - Registeration should include profile image upload field.
-- **Overview**: The "Overview" link in the navigation bar should take user to a page where all assets are listed in pagination format with 50 assets per page.
-  - The information displayed should include minimally the ranking, symbol/ ticker, and current price of the asset.
-  - The information should be updated without requiring to refresh the entire page on a reasonable interval.
-- **Dashboard**: For authenticated users, the "Dashboard" link in the navigation should take user to a page where:
-  - The total networth of the selected portfolio is plotted againsts time.
-  - The assets of that portfolio should be displayed in pagination format with 5 assets per page. The information displayed on each of those assets should also include its ranking, symbol/ticker, holding in USD, and total profit/ loses.
-  - The chart and assets networth should be live and updates continuously instead of requiring user to refresh the entire page.
-- **Transaction**: User should be able to click on an "Add Tx" button to record/ submit a transaction for portfolio(s).
-- **History**: User should be able to click on an "Remove Tx" to take user to a page where all transactions made are displayed in reverse chronological order.
-  - Each transaction displayed must also comes with information Timestamp, Type (buy/ sell), Symbol, Purchasing Price, and Quantity.
-  - User should be able to click on an "edit" button to edit the selected transaction, and the information of that transaction should be pre-populated on the presented form.
-  - User should be able to click on an "delete" button to remove the selected transaction.
-- **Profile page**: User should be able to click on an button "profile" to navigate to a page where user's profile image, username, and email address are displayed.
-  - User should be able to click on an "update" button to modify the said fields.
-  - User should be able to click on an "change" button to modify its current password if the provided password matched the current password.
-
-### Design Methodology
-
-Traditionally, web app design involves backend and frontend working together to delivery contents. For instance, Django could be designed to act only as an API database for queries, while React on the frontend to compensate the user-interactivity Django lacks.
-
-Generally, the frontend static files bundling and babel setup for production are abstracted using the pre-configured environment, Create-react-app. The security provided by django forms, specifically validating, cleaning and error handling of the modelforms are very well-designed and convenient. However, by using Django as API database stripped its ability to render the HTML form which is now handled by Create-react-app. To utilize the best from both worlds, Webpack loader and babel are configured manually and thus allowing React to function as an isolate JavaScript front-end for each HTML generated by a Django backend.
-
-Webpack loader is responsible for generating the corresponding JavaScript filepath, i.e. layout.js. in assets/dist/ by using the Jinja syntax {% render_bundle 'layout' %}.
-
-### File Structure
-
-- portfolio/ # _Django Project_
-  - assets/
-    - dist/ # _Dir. for the bundled static files_
-    - js/ # _Dir. for the pre-bundle static files_
-  - backend/
-    - static/
-    - templates/
-    - tests/ # _Django test-suite (models, views, JSON APIs, post-login journey)_
-    - forms.py # _Django modelforms_
-  - media/ # _Dir. for media files_
-  - portfolio # _Django App_
-    - settings/
-      - settings.py
-      - storage.py # _Webpack loader, static and media file settings_
-  - staticfiles/ # _Dir. for Django collected staticfiles when DEBUG is True_
-  - .babelrc # _Config files for babel_
-  - manage.py
-  - package-lock.json
-  - package.json # _npm dependencies_
-  - webpack-stats.json
-  - webpack.config.js # _webpack_loader config file_
-  - e2e/ # _Playwright browser tests, feed stubs and chart instrumentation_
-  - playwright.config.js # _Playwright config: starts Django, drives the local Chrome_
-- .dockerignore
-- .env.example # _Copy to .env and fill it in; .env is git-ignored_
-- .gitignore
-- Dockerfile
-- LICENSE
-- Procfile # _Heroku config file_
-- requirements.txt # _Package Dependencies_
-
-## How to run the application
-
-### Development
-
-1.  While in the `root` dir. or the same dir. as `portfolio`:
-    1.        Create a virtual env, `python3 -m venv portfolio_venv`,
-    2.        Activate the venv, `source portfolio_venv/bin/activate`,
-    3.        Install the requirements, `pip3 install -r requirements.txt`,
-2.  copy `.env.example` to `.env` and set a `SECRET_KEY`, then cd to dir. `portfolio/` and run `npm install`,
-3.  while in dir. `portfolio/`, run `npm run collect` to collect the pre-bundle static files to `assets/js/` and bundle it to `assets/dist/`.
-4.  Ensure DEBUG in settings.py is True. while in the dir. `portfolio/`, run:
-    1.        `python3 manage.py migrate`, and
-    2.        `python3 manage.py runserver`.
-
-### Production
-
-The `Dockerfile` in the root directory builds one image that serves everything,
-static files included. It needs these environment variables:
-
-1. `SECRET_KEY`
-2. `DEBUG=False`
-3. `ALLOWED_HOSTS`, for example `example.com`
-4. `CSRF_TRUSTED_ORIGINS`, for example `https://example.com`
-
-HTTPS is enforced unless `SECURE_SSL_REDIRECT=False`, which is only meant for
-running the image on localhost.
-
-Deployed url: `https://cs50-portfolio.onrender.com/`
-
-#### What the image does
-
-The `Dockerfile` has two stages:
-
-- the `frontend` stage runs `npm ci` and `npm run collect`;
-- the runtime stage installs the Python requirements and takes only the built
-  bundles from the first stage, so no JS toolchain is shipped. The container runs
-  as the non-root `app` user;
-- no secret is needed to build it: `.env` is listed in `.dockerignore`, and the
-  runtime reads `SECRET_KEY` and `DEBUG` from the host environment;
-- on start the container applies the committed migrations, runs `collectstatic`
-  and serves the app on `$PORT` (default `8000`). WhiteNoise serves the static
-  files with long-lived caching;
-- the SQLite database lives inside the container, so it is lost when the
-  container is removed.
-
-#### Publishing the image
-
-`.github/workflows/publish-image.yml` builds this Dockerfile and pushes it to the
-GitHub Container Registry on every push to `main`, on every `v*` tag and on
-demand (`workflow_dispatch`). No repository secrets are needed.
-
-```
-ghcr.io/laulj/portfolio:latest        # updated on every main push
-ghcr.io/laulj/portfolio:v1.2.3        # tag pushes
-ghcr.io/laulj/portfolio:sha-abc1234
-```
+You need Python 3.14 and Node 24.
 
 ```bash
-# publish a release (the tag also refreshes :latest)
-git tag -s v1.2.3 -m "v1.2.3" && git push origin v1.2.3
+cp .env.example .env    # then fill in SECRET_KEY, the file says how
 
-# or build and push the same image locally
-docker buildx build --platform linux/amd64 \
-    -t ghcr.io/laulj/portfolio:latest --push .
-
-# run a published image (SECRET_KEY/DEBUG come from the environment)
-docker run --rm -p 8000:8000 \
-    -e SECRET_KEY=dev-only -e DEBUG=True \
-    ghcr.io/laulj/portfolio:latest
-```
-
-## File Functionality
-
-A description of what is contained in each file.
-
-### Frontend
-
-HTML and CSS static files.
-
-#### layout.html and layout.js
-
-An abstraction for all others html files to refence, contain elements such as Navbar and Footer.
-The JavaScript file does not involves react, only function is to animate the Navbar element underline effect by adding and removing the 'active' class when each of them is clicked.
-
-#### generic_form.html
-
-As the name implies, it is an abstracted form generated by Django.
-
-#### index.html and index.js
-
-A landing page for the Portfolio web application, where a list of ticker/ assets' market feeds are retrieved from Coingecko API and displayed in pagination form.
-
-index.js involves pre-processing and extract the following attributes from the returned query:
-
-1. ranking,
-2. ticker symbol (icon),
-3. market capitalization,
-4. percentage changes in terms of 24 hours,
-5. 7 days, and
-6. 24 hours volume,
-
-As of current, the Coingecko API call is limited to 30calls/min for free, therefore, the data is queried per 1min interval to prevent blocking.
-
-React-Spring animations involved is fading in when the component is mounted and fading in and out with green and red indicates increases and decreases respectively when the current price changes.
-
-#### dashboard.html and dashboard.js
-
-The function of dashboard is to display the user portoflio data, which are separated into two main sections: the chart and the assets.
-
-##### Chart
-
-Chart refers to a plot of the total networth of the portfolio againsts time, generated by lightweight chart API. The chart is programmed to update every 5s since Binance API does not limit the number of API calls for free user.
-
-The chart is deliberately cheap so the 5s refresh stays invisible:
-
-- `lightweight-charts` is **pinned to 4.2.3** in `dashboard.html`. The CDN URL used
-  to be unversioned and now resolves to v5, which removed
-  `chart.addAreaSeries()`; that threw inside the component effect and unmounted
-  the whole dashboard React tree (blank page for every signed in user).
-- one chart instance is created per visit and reused: the history is loaded with
-  `setData()` and each 5s tick only calls `update()` with the newest point
-  (previously the instance was destroyed and rebuilt whenever the data changed).
-- `autoSize: true` keeps the chart in sync through its own ResizeObserver instead
-  of a `window.resize` listener, and `lastPriceAnimation` uses `OnDataUpdate`
-  instead of `Continuous`, which removes a permanent frame loop.
-- the candle history is fetched once per portfolio (interval adapted to the age of
-  the portfolio: 1h/4h/1d, capped at Binance's 1000 candle limit), the price at a
-  transaction is found with a binary search, and the networth between
-  transactions is filled with a single pass over the candles.
-- the tick asks for **all** assets in one `ticker/price` call instead of one
-  `avgPrice` call per asset, and its result is written straight into the series
-  instead of through React state (one point no longer re-renders the dashboard).
-- switching portfolios bumps a generation counter and aborts the in-flight candle
-  requests, so a slow response can never be plotted on the wrong portfolio.
-- both pollers pause while the tab is hidden (`document.hidden`) and refresh
-  immediately when it becomes visible again.
-
-`e2e/chart.spec.js` guards this behaviour: it counts chart creations, `setData`/
-`update` calls and feed requests through `e2e/chart-instrumentation.js`.
-
-##### Assets
-
-A section where list of assets with their corresponding market data such as its market capitalization, 24hrs and 7D price changes, total holding in USD, and profit/ loses are displayed.
-
-The rows are built from the portfolio's transactions (average cost and profit are
-computed from them) and the market feed from Coingecko. Positions whose net
-quantity is zero after a full sale are dropped, and the average cost / profit
-divisions are guarded, so a closed position can no longer render `NaN`.
-
-#### transaction.html and transaction.js
-
-transaction.html is a modelform generated by Django using Jinja syntax for user to submit either a buying or selling transaction for portfolio(s). Select2 package is initialized in transaction.js for portfolio field in the modelform.
-
-#### transactionHistory.html and transactionHistory.js
-
-transactionHistory.html displays transactions user has recorded regardless of which portfolio are listed in reverse chronological order. JavaScript is utilized to sort the transaction to user needs whether it is by index, date, type, coin, price, and size of the transaction. Additionally, user is able to filter the transactions by portfolio. Each transaction is also editable and removable.
-
-#### userProfile.html
-
-userProfile.html is a plain html file that displays user's profile image, username, and email address and if needed, forms are provided to modify them including the password.
-
-### Backend
-
-Django files
-
-#### models.py
-
-- User:
-  - User model is abstracted to include the "profile_image" field.
-  - Validate username and email in case-insensitive manner.
-- Portfolio:
-  - Model to store user's portfolio information.
-  - Validate "name" field with ASCIIUsernameValidator to eliminates all the other possible characters.
-- Transaction:
-  - Model to store user's portfolio transaction.
-  - The same transaction could be register under multiple portfolios.
-
-#### ledger.py, market.py and api.py
-
-- `ledger.py` holds the money maths: average cost, realized and unrealized
-  profit, and net worth over time. It is plain Python, with no database and no
-  network.
-- `market.py` asks CoinGecko for prices and Binance for candles, shares each
-  answer for a minute, and falls back to the last known price when a service does
-  not answer.
-- `api.py` is the JSON API under `/api/`. Times carry their time zone, and a sale
-  is refused when it is larger than what was held at that moment.
-
-#### API Route
-
-- "portfolio" - Returns the existing portfolios data
-- "portfolio/portf_id" - To remove a portfolio where id = portf_id
-- "txs" - Returns all existing transaction data in all portfolios.
-- "tx/tx_id" - Return or alter or remove a specific transaction.
-- "txs_data/portfolio_id" - Return all transactions on portfolio where id = portfolio_id
-
-The endpoints are all scoped to `request.user`: a transaction or portfolio of
-another account (or an unknown id) answers `404 {"error": ...}` instead of
-leaking data, and an empty collection answers `404` as well - the React bundles
-translate that 404 into an empty state ("Please add some transactions."), which is
-why the browser tests allow it while still failing on any other unexpected
-response.
-
-#### webpack.config.js
-
-Configuring webpack loader to provide the bundled static files path to Django.
-
-### Notable fixes
-
-Behaviour that was changed while adding the test-suites; every item is covered by a
-test in `backend/tests/` or `e2e/`:
-
-- **Dashboard chart**: see [Chart](#chart) - the unversioned `lightweight-charts`
-  CDN URL resolved to v5, which broke the dashboard for every signed in user.
-- **Login redirect**: `?next=` is honoured after signing in (guarded with
-  `url_has_allowed_host_and_scheme` against off-site redirects) and the login form
-  carries it in a hidden field.
-- **Case-insensitive accounts**: username and email are kept unique
-  case-insensitively on the registration *and* the profile form. Previously a
-  profile update could create `BOB` next to `bob`, after which the next login
-  raised `MultipleObjectsReturned` (HTTP 500) and locked both accounts out.
-- **404 instead of 500**: `/tx/<id>`, `/txs` and `/txs_data/<id>` used
-  `except <local>.DoesNotExist`, which raised `UnboundLocalError` whenever the
-  object did not exist or belonged to another user; they now answer a JSON 404.
-- **Portfolio ids on submit**: `/transaction` only resolves ids of the signed in
-  user, and a stale numeric id no longer creates a portfolio named after that
-  number.
-- **Editing a transaction**: turning a buying transaction into a partial sell is
-  accepted (the edited transaction's own quantity counts as available) and
-  `TransactionForm.clean()` no longer requires the internal `portfolio` argument.
-- **Empty portfolios** render as an empty state instead of an error banner plus a
-  permanent spinner.
-
-### Continuous integration
-
-`.github/workflows/tests.yml` runs on every pull request and every push to `main`:
-the Django tests, a check that the committed migrations match the models, the
-browser tests, and a build and start of the container image.
-
-After changing a model, run `python manage.py makemigrations backend` and commit
-the new file.
-
-### Running the tests
-
-The backend test-suite lives in `portfolio/backend/tests/`. It needs no Node
-toolchain and makes no network calls: the Coingecko lookups are mocked and a
-stand-in `webpack-stats.json` is generated when `npm run collect` has not been
-run yet.
-
-```bash
-python3 -m venv /tmp/portfolio-venv && . /tmp/portfolio-venv/bin/activate
-pip install -r requirements.txt
-export SECRET_KEY=dev-only DEBUG=True
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
 cd portfolio
-python manage.py test backend -v 2
+../.venv/bin/python manage.py migrate
+../.venv/bin/python manage.py runserver
 ```
 
-Covered: login/logout/registration, the `@login_required` pages and JSON APIs,
-recording/editing/removing transactions (including the sell validation and
-portfolio ownership), the history payload, profile and password updates, and an
-end-to-end register → dashboard → record → edit → delete → re-login journey.
-
-The suite is a package: `support.py` (factories, the Coingecko mock and the
-webpack stand-in) plus `test_auth`, `test_pages`, `test_portfolio_api`,
-`test_transaction_create`, `test_transaction_api`, `test_transaction_collections`,
-`test_transaction_history`, `test_profile`, `test_models` and `test_journey`
-(89 tests).
-
-### Running the browser (end-to-end) tests
-
-`playwright.config.js` and `e2e/` drive the real application in a browser.
-Django is started automatically on port 8011 and the Chrome that is installed on
-the machine is used (`channel: 'chrome'`), so no browser download
-(`npx playwright install`) is required.
+In a second terminal, start the pages, which reload as you edit them:
 
 ```bash
-cd portfolio
-npm ci                       # @playwright/test is a devDependency
-npm run collect              # build the webpack bundles the pages load
-python manage.py migrate     # the SQLite database must exist
-
-E2E_PYTHON=/path/to/venv/bin/python npm run e2e
-E2E_HEADED=1 npm run e2e     # watch it in a real window
+cd frontend
+npm ci
+npm run dev             # http://localhost:5173
 ```
 
-`E2E_PYTHON` is only needed when the interpreter holding the requirements is not
-at `./.venv`, `./venv`, `../venv`, `../portfolio_venv` (the venv the development
-setup above creates) or `/tmp/portfolio-venv`.
+`npm run build` puts the pages where Django serves them itself, at http://localhost:8000.
 
-The specs stub the Binance/Coingecko feeds (`e2e/helpers.js`) with fixed prices,
-so the assertions are deterministic and the free API tiers are not consumed.
-Everything else is real: forms, select2, modals, the chart, the JSON API and the
-Django views. Each spec also fails when the browser console reports an error, an
-uncaught exception or an unexpected HTTP response.
-
-Covered: register/login/logout and the `?next=` bounce, the overview market
-feed, the dashboard empty state, the networth chart, a fully sold position (no
-`NaN`), recording a transaction, a rejected oversell, history
-listing/editing/deleting, portfolio deletion, and profile / password / profile
-image updates.
-
-Specs: `auth`, `overview`, `dashboard`, `transaction`, `history`, `portfolio`,
-`profile` and `chart` (23 tests). `helpers.js` contains the feed stubs and the
-console/network error collector, `chart-instrumentation.js` counts chart
-creations, series updates and feed requests. Useful commands:
+## Tests
 
 ```bash
-npm run e2e          # headless
-npm run e2e:headed   # watch it in a real window
-npm run e2e:debug    # Playwright inspector
-npx playwright test e2e/chart.spec.js   # a single spec
+cd portfolio && ../.venv/bin/python manage.py test backend    # the API and the maths
+
+cd frontend
+npm test                # number and date formats
+npm run build           # checks the types too
+E2E_PYTHON=../.venv/bin/python npm run e2e    # the whole app in Chrome, desktop and phone
 ```
+
+The browser tests need a build first. They use their own database and made-up prices, so they never call
+CoinGecko or Binance. GitHub runs all of this on every pull request.
+
+## Settings
+
+All of them are environment variables, listed in [`.env.example`](.env.example). With `DEBUG=False`, set
+`ALLOWED_HOSTS`, and `CSRF_TRUSTED_ORIGINS` when the app is behind HTTPS.
+`python manage.py createsuperuser` makes an account for `/admin/`.
+
+## Container image
+
+Every push to `main` publishes `ghcr.io/laulj/portfolio:latest`.
+
+## License
+
+See [LICENSE](LICENSE).

@@ -32,13 +32,6 @@ class UserDirectoryPathTests(BackendTestCase):
 
 
 class PortfolioModelTests(BackendTestCase):
-    def test_serialize(self):
-        payload = self.portfolio.serialize()
-        self.assertEqual(payload["id"], self.portfolio.id)
-        self.assertEqual(payload["name"], "Default")
-        # e.g. "Feb 01 2024, 09:15 AM"
-        self.assertRegex(payload["created_on"], r"^\w{3} \d{2} \d{4}, \d{2}:\d{2} (AM|PM)$")
-
     def test_str_representation(self):
         self.assertEqual(str(self.portfolio), "Default")
 
@@ -47,33 +40,19 @@ class PortfolioModelTests(BackendTestCase):
 
 
 class TransactionModelTests(BackendTestCase):
-    def test_serialize_uses_the_portfolio_ids(self):
-        tx = self.make_tx()
-
-        payload = tx.serialize()
-        self.assertEqual(set(payload), {
-            "id", "type", "symbol_id", "symbol", "bought_at",
-            "quantity", "tx_id", "portfolio", "comment", "created_on",
-        })
-        self.assertEqual(payload["portfolio"], [self.portfolio.serialize()])
-        self.assertEqual(payload["type"], Transaction.BUY)
-        self.assertEqual(
-            payload["created_on"], tx.created_on.strftime("%Y-%m-%dT%H:%M:%S")
-        )
-
     def test_a_transaction_can_belong_to_several_portfolios(self):
         second = self.make_portfolio(self.user, "Second")
         tx = self.make_tx()
         tx.portfolio.add(second)
 
         self.assertEqual(
-            sorted(p["name"] for p in tx.serialize()["portfolio"]), ["Default", "Second"]
+            sorted(portfolio.name for portfolio in tx.portfolio.all()), ["Default", "Second"]
         )
         self.assertEqual(second.transaction_set.count(), 1)
 
     def test_deleting_a_portfolio_leaves_its_transactions_untouched(self):
         """portfolio -> transaction is a M2M, so removing a portfolio only
-        detaches it (the /portfolio/<id> view deletes exclusive rows itself)."""
+        detaches it (delete_with_transactions() removes the exclusive ones)."""
         tx = self.make_tx()
         self.portfolio.delete()
 

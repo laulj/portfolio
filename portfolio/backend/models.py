@@ -142,13 +142,6 @@ class Portfolio(models.Model):
     def __str__(self):
         return f"{self.name}"
 
-    def serialize(self):
-        return {
-            "id": self.id,
-            "name": self.name,
-            "created_on": self.created_on.strftime("%b %d %Y, %I:%M %p")
-        }
-
     @transaction.atomic
     def delete_with_transactions(self):
         """Delete the portfolio and the transactions that are in no other one."""
@@ -204,20 +197,6 @@ class Transaction(models.Model):
 
     def __str__(self):
         return f"Transaction {self.id}: {self.user.username} {self.type} {self.quantity} of {self.symbol} at {self.bought_at} on {self.created_on}."
-    
-    def serialize(self):
-        return {
-            "id": self.id,
-            "type": self.type,
-            "symbol_id": self.symbol_id,
-            "symbol": self.symbol,
-            "bought_at": float(self.bought_at),
-            "quantity": float(self.quantity),
-            "tx_id": self.tx_id,
-            "portfolio": [portfolio.serialize() for portfolio in self.portfolio.all()],
-            "comment": self.comment,
-            "created_on": self.created_on.strftime("%Y-%m-%dT%H:%M:%S")
-        }
 
     def as_trade(self):
         return Trade(

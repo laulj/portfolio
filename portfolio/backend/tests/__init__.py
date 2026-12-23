@@ -1,10 +1,4 @@
-"""Test-suite for the ``backend`` app.
+"""Tests of the ``backend`` app: ``python manage.py test backend``.
 
-Run it with::
-
-    python manage.py test backend -v 2
-
-The suite needs no Node toolchain and makes no network calls: the Coingecko
-lookup is mocked and a stand-in ``webpack-stats.json`` is generated when the
-real one (produced by ``npm run collect``) is missing.
+They need no built frontend and make no network calls.
 """
