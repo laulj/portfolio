@@ -6,6 +6,7 @@ its time zone.
 """
 import json
 from datetime import datetime, timezone as utc_zone
+from decimal import ROUND_HALF_UP, Decimal
 from functools import wraps
 
 from django.http import HttpResponse, JsonResponse
@@ -71,6 +72,11 @@ def api(*methods, reads_json=True):
 
 def unknown(request):
     return problem("Not found.", 404)
+
+
+def cents(amount):
+    """Rounded the way the page rounds, so the chart and the total agree."""
+    return float(amount.quantize(Decimal("0.01"), ROUND_HALF_UP))
 
 
 def problem(message, status, fields=None):
@@ -231,7 +237,7 @@ def history(request, portfolio_id):
     by_second = {int(point.time.timestamp()): point for point in points}
     return JsonResponse({
         "points": [
-            {"time": second, "value": round(float(point.value), 2), "cost": round(float(point.cost), 2)}
+            {"time": second, "value": cents(point.value), "cost": cents(point.cost)}
             for second, point in by_second.items()
         ]
     })

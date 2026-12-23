@@ -5,8 +5,8 @@ name: Publish container image
 #   ghcr.io/laulj/portfolio:vX.Y.Z   (tag pushes)
 #   ghcr.io/laulj/portfolio:sha-abc1234
 #
-# No repository secrets are required: the Dockerfile supplies build-only values
-# for SECRET_KEY/DEBUG, and the image is published with the workflow GITHUB_TOKEN.
+# Only after every test has passed. No repository secrets are required: the image
+# is published with the workflow's own GITHUB_TOKEN.
 on:
   push:
     branches: [main]
@@ -18,7 +18,11 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
   publish:
+    needs: tests
     runs-on: ubuntu-latest
     permissions:
       contents: read

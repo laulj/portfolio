@@ -152,6 +152,11 @@ class SummaryTests(ApiTestCase):
         times = [point["time"] for point in points]
         self.assertEqual(times, sorted(set(times)))
 
+    def test_the_chart_rounds_half_a_cent_up_like_the_page(self):
+        self.make_tx(price=100, quantity="0.100025", days_ago=1)  # worth $20.005 now
+        points = self.client.get(self.url("history", self.portfolio.id)).json()["points"]
+        self.assertEqual(points[-1]["value"], 20.01)
+
 
 class TransactionTests(ApiTestCase):
     def test_add_and_list(self):

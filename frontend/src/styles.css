@@ -796,6 +796,11 @@ td.bar {
 }
 
 @media (max-width: 46rem) {
+  /* A line of its own, so that the chart stays put when a date shows here */
+  .worth-chart .when {
+    flex-basis: 100%;
+  }
+
   .medium {
     display: none;
   }

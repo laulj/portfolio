@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from .settings import DEBUG
@@ -20,7 +21,7 @@ def WHITENOISE_IMMUTABLE_FILE_TEST(path, url):
 
 # Uploaded profile images
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = BASE_DIR / (os.environ.get('MEDIA_PATH') or 'media')
 
 STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
