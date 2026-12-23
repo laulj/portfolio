@@ -261,6 +261,17 @@ Django files
   - Model to store user's portfolio transaction.
   - The same transaction could be register under multiple portfolios.
 
+#### ledger.py, market.py and api.py
+
+- `ledger.py` holds the money maths: average cost, realized and unrealized
+  profit, and net worth over time. It is plain Python, with no database and no
+  network.
+- `market.py` asks CoinGecko for prices and Binance for candles, shares each
+  answer for a minute, and falls back to the last known price when a service does
+  not answer.
+- `api.py` is the JSON API under `/api/`. Times carry their time zone, and a sale
+  is refused when it is larger than what was held at that moment.
+
 #### API Route
 
 - "portfolio" - Returns the existing portfolios data

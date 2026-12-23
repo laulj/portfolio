@@ -1,4 +1,6 @@
-from django.db import models
+from uuid import uuid4
+
+from django.db import models, transaction
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import UserManager, PermissionsMixin
 from django.contrib.auth.validators import ASCIIUsernameValidator
@@ -6,6 +8,9 @@ from django.core.validators import RegexValidator
 from django.core.mail import send_mail
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+
+from .ledger import Trade
+
 
 class CustomUserManager(UserManager):
     def get_by_natural_key(self, username):
@@ -30,12 +35,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     objects = CustomUserManager()
 
     def user_directory_path(instance, filename):
-        # File will be uploaded to MEDIA_ROOT/profileImg/user_<id>/<filename>
-        # Since the User obj is not yet saved, use the next available pk for User
-        id = 1
-        if User.objects.all():
-            id = User.objects.order_by('-id').first().id + 1
-        return "profileImg/user_{0}/{1}".format(id, filename)
+        # A folder of its own for every upload: a new user has no id yet, and two
+        # people must never end up in the same folder
+        return f"profileImg/user_{uuid4().hex}/{filename}"
 
     # Accepting ASCII instead of Unicode
     username_validator = ASCIIUsernameValidator()
@@ -147,6 +149,14 @@ class Portfolio(models.Model):
             "created_on": self.created_on.strftime("%b %d %Y, %I:%M %p")
         }
 
+    @transaction.atomic
+    def delete_with_transactions(self):
+        """Delete the portfolio and the transactions that are in no other one."""
+        transactions = self.transaction_set.prefetch_related("portfolio")
+        only_here = [tx.pk for tx in transactions if len(tx.portfolio.all()) == 1]
+        Transaction.objects.filter(pk__in=only_here).delete()
+        self.delete()
+
 class Transaction(models.Model):
     BUY = "B"
     SELL = "S"
@@ -163,10 +173,11 @@ class Transaction(models.Model):
         help_text=_("Required. All available symbols are extracted from Coingecko."),       
     )
     symbol = models.CharField(max_length=150)
-    bought_at = models.FloatField(_("price"), help_text=_(
+    # Coins divide into up to 18 decimals, and rounding would show up in the totals
+    bought_at = models.DecimalField(_("price"), max_digits=38, decimal_places=18, help_text=_(
             "Required. The price at which you made the trade."
         ))
-    quantity = models.FloatField(_("qtty"), help_text=_(
+    quantity = models.DecimalField(_("qtty"), max_digits=38, decimal_places=18, help_text=_(
             "Required. The quantitiy of the coin you traded."
         ))
     tx_id = models.CharField(
@@ -189,7 +200,7 @@ class Transaction(models.Model):
     created_on = models.DateTimeField(_("date"), default=timezone.now)
 
     class Meta:
-        ordering = ["id", "created_on"]
+        ordering = ["created_on", "id"]
 
     def __str__(self):
         return f"Transaction {self.id}: {self.user.username} {self.type} {self.quantity} of {self.symbol} at {self.bought_at} on {self.created_on}."
@@ -200,10 +211,20 @@ class Transaction(models.Model):
             "type": self.type,
             "symbol_id": self.symbol_id,
             "symbol": self.symbol,
-            "bought_at": self.bought_at,
-            "quantity": self.quantity,
+            "bought_at": float(self.bought_at),
+            "quantity": float(self.quantity),
             "tx_id": self.tx_id,
             "portfolio": [portfolio.serialize() for portfolio in self.portfolio.all()],
             "comment": self.comment,
             "created_on": self.created_on.strftime("%Y-%m-%dT%H:%M:%S")
         }
+
+    def as_trade(self):
+        return Trade(
+            coin_id=self.symbol_id,
+            type=self.type,
+            quantity=self.quantity,
+            price=self.bought_at,
+            time=self.created_on,
+            id=self.pk or 0,
+        )

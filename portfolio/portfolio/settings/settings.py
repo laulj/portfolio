@@ -106,6 +106,11 @@ DATABASES = {
 
 AUTH_USER_MODEL = "backend.User"
 
+# Where prices come from, see backend/market.py. The browser tests use a stand-in.
+MARKET_PROVIDER = os.environ.get("MARKET_PROVIDER") or "backend.market.LiveProvider"
+# Optional: a free CoinGecko demo key allows more requests
+COINGECKO_API_KEY = os.environ.get("COINGECKO_API_KEY", "")
+
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
 
