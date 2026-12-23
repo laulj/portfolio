@@ -144,7 +144,7 @@ class PostLoginJourneyTests(BackendTestCase):
         self.assertFalse(Transaction.objects.filter(pk=tx.pk).exists())
 
         # 10. log out and back in with the new credentials
-        self.client.get(reverse("backend:logout"))
+        self.client.post(reverse("backend:logout"))
         response = self.client.post(
             reverse("backend:login"),
             {"username": "journey2", "password": self.updated_password},

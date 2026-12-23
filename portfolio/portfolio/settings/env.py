@@ -22,3 +22,8 @@ def env_bool(name, default=False):
     if value in FALSE_VALUES:
         return False
     raise ImproperlyConfigured(f"{name} must be True or False.")
+
+
+def env_list(name):
+    """Read a comma-separated environment variable, ignoring blanks."""
+    return [item.strip() for item in os.environ.get(name, "").split(",") if item.strip()]

@@ -18,9 +18,8 @@ portfolio_venv/
 */db.sqlite3
 */staticfiles/
 
-# Secrets: never copy .env into a layer (the Dockerfile used to `rm` it after the
-# fact, which still leaves it in the image history). The runtime gets SECRET_KEY,
-# DEBUG and the AWS/S3 settings from the host environment.
+# Secrets: never copy .env into a layer. The runtime gets SECRET_KEY and DEBUG
+# from the host environment.
 .env
 .env.*
 

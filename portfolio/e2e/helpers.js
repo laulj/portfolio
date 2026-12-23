@@ -191,7 +191,7 @@ async function login(page, user, { next = null, stubFeeds = true } = {}) {
 
 async function logout(page) {
     await page.click('#dropdownMenuOffset');
-    await page.click('a[href="/logout"]');
+    await page.click('form[action="/logout"] button');
 }
 
 /** Open the dashboard and wait until the portfolio list has been applied. */

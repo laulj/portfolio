@@ -78,8 +78,6 @@ class User(AbstractBaseUser, PermissionsMixin):
             "Unselect this instead of deleting accounts."
         ),
     )
-    # Stored in the default file storage, which settings/storage.py points at S3
-    # in production.
     profile_image = models.ImageField(
         upload_to=user_directory_path, blank=True, default="default.png"
     )

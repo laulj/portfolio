@@ -44,7 +44,7 @@ class ProfileUpdateTests(BackendTestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertFormError(
-            response, "registerForm", "username", "A user with that username already exists."
+            response.context["registerForm"], "username", "A user with that username already exists."
         )
 
         self.user.refresh_from_db()
@@ -62,8 +62,7 @@ class ProfileUpdateTests(BackendTestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertFormError(
-            response,
-            "registerForm",
+            response.context["registerForm"],
             "email",
             "A user with that email address already exists.",
         )
@@ -157,8 +156,7 @@ class PasswordChangeTests(BackendTestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertFormError(
-            response,
-            "passwordChangeForm",
+            response.context["passwordChangeForm"],
             "old_password",
             "Your old password was entered incorrectly. Please enter it again.",
         )

@@ -44,8 +44,7 @@ class LoginTests(BackendTestCase):
         # django.contrib.auth refuses inactive accounts at authentication time,
         # so they are reported as invalid credentials.
         self.assertFormError(
-            response,
-            "loginForm",
+            response.context["loginForm"],
             None,
             "Please enter a correct username and password. "
             "Note that both fields may be case-sensitive.",
@@ -81,9 +80,16 @@ class LoginTests(BackendTestCase):
 class LogoutTests(BackendTestCase):
     def test_logout_clears_the_session(self):
         self.assertTrue(self.login())
-        response = self.client.get(reverse("backend:logout"))
+        response = self.client.post(reverse("backend:logout"))
         self.assertRedirects(response, reverse("backend:index"))
         self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_opening_the_logout_address_does_not_sign_out(self):
+        """A link or an image on another site must not be able to do it."""
+        self.assertTrue(self.login())
+        response = self.client.get(reverse("backend:logout"))
+        self.assertEqual(response.status_code, 405)
+        self.assertIn("_auth_user_id", self.client.session)
 
 
 class RegisterTests(BackendTestCase):
@@ -109,7 +115,7 @@ class RegisterTests(BackendTestCase):
     def test_register_requires_an_email(self):
         response = self.client.post(reverse("backend:register"), self.payload(email=""))
         self.assertEqual(response.status_code, 200)
-        self.assertFormError(response, "registerForm", "email", "This field is required.")
+        self.assertFormError(response.context["registerForm"], "email", "This field is required.")
 
     def test_register_requires_matching_passwords(self):
         response = self.client.post(
@@ -126,7 +132,7 @@ class RegisterTests(BackendTestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertFormError(
-            response, "registerForm", "username", "A user with that username already exists."
+            response.context["registerForm"], "username", "A user with that username already exists."
         )
         self.assertEqual(User.objects.filter(username__iexact="newcomer").count(), 1)
 
@@ -136,8 +142,7 @@ class RegisterTests(BackendTestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertFormError(
-            response,
-            "registerForm",
+            response.context["registerForm"],
             "email",
             "A user with that email address already exists.",
         )
