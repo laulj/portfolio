@@ -23,7 +23,7 @@ class ApiTestCase(BackendTestCase):
     def url(self, name, *args):
         return reverse(f"backend:api_{name}", args=args)
 
-    def send(self, method, name, *args, **data):
+    def send(self, method, name, /, *args, **data):
         return getattr(self.client, method)(
             self.url(name, *args), data=json.dumps(data), content_type="application/json"
         )
