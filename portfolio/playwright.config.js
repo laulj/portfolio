@@ -30,6 +30,9 @@ module.exports = defineConfig({
     // All specs share the single SQLite database, so run them one at a time.
     fullyParallel: false,
     workers: 1,
+    // The pages load React and Bootstrap from public CDNs, which sometimes refuse a
+    // request from a CI runner. A retried test is reported as flaky, not as passed.
+    retries: process.env.CI ? 2 : 0,
     timeout: 90_000,
     expect: { timeout: 10_000 },
     reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],

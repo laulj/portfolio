@@ -43,7 +43,14 @@ test.describe('dashboard chart', () => {
         await openChartWithOneTransaction(page);
         // a second asset: the price feed must still use one request per tick
         await submitTransaction(page, { symbolId: 'ethereum', quantity: '3', price: '1000' });
+        // Saving a transaction already opened the dashboard once: leave that page so
+        // its own requests are not counted.
+        await page.goto('about:blank');
+        const beforeOpening = requests.klines;
         await openDashboard(page);
+        // The portfolio name shows before the candles are requested, so wait for the
+        // initial load of both assets: only what follows it belongs to the ticks.
+        await expect.poll(() => requests.klines - beforeOpening).toBe(2);
 
         const baseline = { ...requests };
 
