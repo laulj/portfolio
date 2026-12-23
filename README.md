@@ -7,7 +7,35 @@ Record what you paid for each coin and see what it is worth now. Prices come fro
 - **Dashboard:** net worth, profit, a chart over time and every holding, for each of your portfolios.
 - **Transactions:** what you bought and sold, to filter, edit and delete.
 
+<p>
+  <img src="docs/dashboard.png" alt="The dashboard with net worth, a chart and three holdings" width="68%">
+  <img src="docs/dashboard-phone.png" alt="The same dashboard on a phone" width="22%">
+</p>
+
+The coins and prices in these pictures are made up.
+
 It started as the final project for CS50's Web Programming with Python and JavaScript.
+
+## Run it
+
+You need [Docker](https://docs.docker.com/get-started/get-docker/).
+
+```bash
+git clone https://github.com/laulj/portfolio.git
+cd portfolio
+docker compose up
+```
+
+Then open http://localhost:8000 and create an account.
+
+Accounts, transactions and images are kept in a Docker volume, so they are still there after an update or a
+rebuild. `docker compose down` keeps them too, and `docker compose down --volumes` erases them.
+
+| To | Run |
+| --- | --- |
+| Update | `git pull && docker compose up --build` |
+| Back up the data into `./backup` | `docker compose stop && docker compose cp app:/data ./backup && docker compose start` |
+| Make an account for `/admin/` | `docker compose exec app python manage.py createsuperuser` |
 
 ## How it is built
 
@@ -63,11 +91,12 @@ CoinGecko or Binance. GitHub runs all of this on every pull request.
 
 All of them are environment variables, listed in [`.env.example`](.env.example). With `DEBUG=False`, set
 `ALLOWED_HOSTS`, and `CSRF_TRUSTED_ORIGINS` when the app is behind HTTPS.
-`python manage.py createsuperuser` makes an account for `/admin/`.
 
-## Container image
+## Put it online
 
-Every push to `main` publishes `ghcr.io/laulj/portfolio:latest`.
+Every push to `main` that passes the tests publishes `ghcr.io/laulj/portfolio:latest`. Run it on a host that
+keeps a volume mounted at `/data`, readable and writable for the user `app`. Without one, all data is lost at
+every restart. Set `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`. The app expects HTTPS in front of it.
 
 ## License
 

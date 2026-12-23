@@ -2,8 +2,7 @@ name: Tests
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call: # publish-image.yml runs these first
   workflow_dispatch:
 
 permissions:
@@ -96,4 +95,25 @@ jobs:
           curl -fsSI "$app$script" | grep -i 'cache-control:.*immutable'
           curl -fsS -o /dev/null $app/admin/login/
           test "$(curl -s -o missing.html -w '%{http_code}' $app/api/no-such-page)" = 404
-          ! grep -q 'DEBUG = True' missing.html
+          if grep -q 'DEBUG = True' missing.html; then exit 1; fi
+          docker rm -f app
+
+      - name: Accounts, images and sign-ins survive a rebuild
+        run: |
+          trap 'docker compose logs' ERR
+          app=http://127.0.0.1:8000
+          docker compose up --build --wait
+          python3 -c "import base64; open('me.gif', 'wb').write(base64.b64decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'))"
+          curl -fsS -c jar $app/api/session
+          token=$(awk '/csrftoken/ {print $7}' jar)
+          curl -fsS -b jar -c jar -H "X-CSRFToken: $token" -F username=keeper -F email=keeper@example.com \
+            -F password1=Str0ngPass!23 -F password2=Str0ngPass!23 -F profile_image=@me.gif $app/api/register
+
+          docker compose down
+          docker compose build --no-cache --quiet
+          docker compose up --wait
+          curl -fsS -b jar $app/api/session | tee after.json
+          grep -q '"username": "keeper"' after.json
+          image=$(grep -oE '/media/[^"]+' after.json)
+          curl -fsS "$app$image" | cmp - me.gif
+          docker compose exec -T app python manage.py check --deploy --fail-level ERROR

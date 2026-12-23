@@ -1,0 +1,20 @@
+# docker compose up, then open http://localhost:8000
+services:
+  app:
+    build: .
+    ports: ['127.0.0.1:8000:8000'] # this computer only
+    environment:
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      SECURE_SSL_REDIRECT: 'False' # no HTTPS on this computer
+      COINGECKO_API_KEY: ${COINGECKO_API_KEY:-}
+    volumes: ['data:/data']
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/session')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 1s
+    restart: unless-stopped
+
+volumes:
+  data: # accounts, transactions, profile images and the secret key

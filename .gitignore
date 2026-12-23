@@ -12,6 +12,7 @@ node_modules/
 /portfolio/frontend_build/
 /portfolio/staticfiles/
 /portfolio/media/
+/backup/
 /frontend/playwright-report/
 /frontend/screens/
 /frontend/test-results/
