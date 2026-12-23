@@ -1,25 +1,17 @@
-import requests
-
 from django import forms
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.core.exceptions import ValidationError, ObjectDoesNotExist
+from . import market
 from .models import User, Portfolio, Transaction
 
 def coingecko_symbols_lookup(symbol):
     """Look up data for symbol."""
     try:
-        url = f"https://api.coingecko.com/api/v3/search?query={symbol}"
-        response = requests.get(url, timeout=10)
-        response.raise_for_status()
-    except requests.RequestException:
+        found = market.search(symbol)
+    except market.MarketUnavailable:
         return None
-
-    # Parse response
-    try:
-        return response.json()
-    except (KeyError, TypeError, ValueError):
-        return None
+    return {"coins": [{"id": coin.id, "symbol": coin.symbol, "name": coin.name} for coin in found]}
 
 
 def Id_validator(id):
