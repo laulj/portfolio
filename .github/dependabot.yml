@@ -6,6 +6,9 @@ updates:
     directory: /
     schedule: { interval: monthly }
     groups: { python: { patterns: ['*'] } }
+    ignore: # stay on the long-term 5.2 release until 6.2, the next one
+      - dependency-name: django
+        versions: ['>=5.3, <6.2']
   - package-ecosystem: npm
     directory: /frontend
     schedule: { interval: monthly }
