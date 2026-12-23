@@ -1,6 +1,3 @@
-
-import os
-from dotenv import load_dotenv
 from django.db import models
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import UserManager, PermissionsMixin
@@ -9,12 +6,6 @@ from django.core.validators import RegexValidator
 from django.core.mail import send_mail
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
-
-# load .env
-load_dotenv()
-
-if os.environ["DEBUG"] == "False":
-    from backend.storage_backend import PublicMediaS3Boto3Storage
 
 class CustomUserManager(UserManager):
     def get_by_natural_key(self, username):
@@ -87,8 +78,10 @@ class User(AbstractBaseUser, PermissionsMixin):
             "Unselect this instead of deleting accounts."
         ),
     )
+    # Stored in the default file storage, which settings/storage.py points at S3
+    # in production.
     profile_image = models.ImageField(
-        upload_to=user_directory_path, storage=None if os.environ["DEBUG"]=="True" else PublicMediaS3Boto3Storage(), blank=True, default="default.png"
+        upload_to=user_directory_path, blank=True, default="default.png"
     )
     email_confirmed = models.BooleanField(default=False)
     date_joined = models.DateTimeField(_("date joined"), default=timezone.now)
