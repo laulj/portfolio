@@ -24,20 +24,11 @@ RUN cd portfolio && npm ci
 
 COPY . .
 
-# settings.py reads SECRET_KEY and DEBUG from the environment, so the manage.py
-# steps below need them. They are throwaway build-only values (the runtime gets
-# the real ones from the host) and are exported inside this single RUN instead of
-# with ENV/ARG, so nothing secret-shaped is baked into a layer and the Docker
-# lint rule for ARG/ENV secrets stays quiet. DEBUG stays True so webpack leaves
-# the asset URLs to Django's staticfiles storage rather than baking an S3 domain
-# into the bundles.
+# DEBUG=True makes webpack leave the asset URLs to Django's staticfiles storage
+# rather than baking an S3 domain into the bundles. It only applies to this RUN.
 ENV PATH="/opt/venv/bin:$PATH"
 
-RUN cd portfolio \
-    && export SECRET_KEY="build-only-not-used-at-runtime" DEBUG=True \
-    && npm run collect \
-    && python manage.py makemigrations backend \
-    && python3 manage.py migrate --noinput 
+RUN cd portfolio && DEBUG=True npm run collect
 
 # ---------------------------------------------------------------------------
 # Runtime stage
@@ -60,6 +51,6 @@ WORKDIR /app
 USER app
 EXPOSE 8000
 
-# Migrations are applied when the container starts (the SQLite database lives
-# inside the container), then gunicorn serves the app on $PORT.
-CMD ["sh", "-c", "cd /app/portfolio/ && python manage.py collectstatic --noinput --noinput && exec gunicorn --chdir ./portfolio portfolio.wsgi:application --bind 0.0.0.0:${PORT}"]
+# On start: apply the committed migrations, collect the static files, then serve
+# the app on $PORT. The SQLite database lives inside the container.
+CMD ["sh", "-c", "cd /app/portfolio && python manage.py migrate --noinput && python manage.py collectstatic --noinput && exec gunicorn portfolio.wsgi:application --bind 0.0.0.0:${PORT}"]

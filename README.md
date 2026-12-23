@@ -78,7 +78,7 @@ Webpack loader is responsible for generating the corresponding JavaScript filepa
   - e2e/ # _Playwright browser tests, feed stubs and chart instrumentation_
   - playwright.config.js # _Playwright config: starts Django, drives the local Chrome_
 - .dockerignore
-- .env
+- .env.example # _Copy to .env and fill it in; .env is git-ignored_
 - .gitignore
 - Dockerfile
 - LICENSE
@@ -93,12 +93,11 @@ Webpack loader is responsible for generating the corresponding JavaScript filepa
     1.        Create a virtual env, `python3 -m venv portfolio_venv`,
     2.        Activate the venv, `source portfolio_venv/bin/activate`,
     3.        Install the requirements, `pip3 install -r requirements.txt`,
-2.  cd to dir. `portfolio/`, run `npm install`,
+2.  copy `.env.example` to `.env` and set a `SECRET_KEY`, then cd to dir. `portfolio/` and run `npm install`,
 3.  while in dir. `portfolio/`, run `npm run collect` to collect the pre-bundle static files to `assets/js/` and bundle it to `assets/dist/`.
 4.  Ensure DEBUG in settings.py is True. while in the dir. `portfolio/`, run:
-    1.        `python3 manage.py makemigrations backend`,
-    2.        `python3 manage.py migrate`, and
-    3.        `python3 manage.py runserver`.
+    1.        `python3 manage.py migrate`, and
+    2.        `python3 manage.py runserver`.
 
 ### Production
 
@@ -123,28 +122,18 @@ Deployed url: `https://cs50-portfolio.onrender.com/`
 
 The `Dockerfile` is a two-stage build (`builder` → runtime):
 
-- the `builder` stage installs the Python requirements into a virtualenv, runs
-  `npm ci` and `npm run collect`, generates the migrations
-  (`migrations/` is git-ignored) and runs `collectstatic`;
+- the `builder` stage installs the Python requirements into a virtualenv and runs
+  `npm ci` and `npm run collect`;
 - the runtime stage copies only that virtualenv and `/app`: the JS toolchain and
   the compiler headers are not shipped, and the container runs as the non-root
   `app` user;
-- `SECRET_KEY`/`DEBUG` are needed by `settings.py` during the build, so the
-  builder uses build-only values (`SECRET_KEY="build-only-not-used-at-runtime"`,
-  `DEBUG=True`). `.env` is listed in `.dockerignore`, so the real secret is never
-  copied into an image layer; the runtime reads it from the host environment
-  instead;
-- `DEBUG=True` at build time keeps the webpack output on the "plain path" branch
-  (no S3 domain baked into the bundles), and Django resolves the asset URLs
-  through its configured storage at runtime;
-- migrations are applied by the container command
-  (`python manage.py migrate --noinput && gunicorn …`), so a fresh container is
-  always up to date, and the app listens on `$PORT` (default `8000`).
-
-> The build's `collectstatic` runs locally (it does not upload to S3), so keep
-> syncing the collected files to the bucket with your usual step, e.g.
-> `aws s3 sync portfolio/staticfiles/ s3://$AWS_STORAGE_BUCKET_NAME/static/`,
-> whenever frontend assets change.
+- no secret is needed to build it: `.env` is listed in `.dockerignore`, and the
+  runtime reads `SECRET_KEY` and `DEBUG` from the host environment;
+- on start the container applies the committed migrations, runs `collectstatic`
+  (which uploads to S3 when `DEBUG=False`) and serves the app on `$PORT`
+  (default `8000`);
+- the SQLite database lives inside the container, so it is lost when the
+  container is removed.
 
 #### Publishing the image
 
@@ -327,6 +316,15 @@ test in `backend/tests/` or `e2e/`:
 - **Empty portfolios** render as an empty state instead of an error banner plus a
   permanent spinner.
 
+### Continuous integration
+
+`.github/workflows/tests.yml` runs on every pull request and every push to `main`:
+the Django tests, a check that the committed migrations match the models, the
+browser tests, and a build and start of the container image.
+
+After changing a model, run `python manage.py makemigrations backend` and commit
+the new file.
+
 ### Running the tests
 
 The backend test-suite lives in `portfolio/backend/tests/`. It needs no Node
@@ -335,14 +333,10 @@ stand-in `webpack-stats.json` is generated when `npm run collect` has not been
 run yet.
 
 ```bash
-cd portfolio
 python3 -m venv /tmp/portfolio-venv && . /tmp/portfolio-venv/bin/activate
-# Packages the app needs to start. requirements.txt also pins a few unrelated
-# crypto/tooling packages that are not required to run the tests.
-pip install "Django==4.1.5" requests python-dotenv django-widget-tweaks \
-    django-bootstrap-datepicker-plus django-webpack-loader django-storages \
-    boto3 Pillow "pydantic<2" "setuptools<82"
-python manage.py makemigrations backend   # migrations/ is git-ignored
+pip install -r requirements.txt
+export SECRET_KEY=dev-only DEBUG=True
+cd portfolio
 python manage.py test backend -v 2
 ```
 

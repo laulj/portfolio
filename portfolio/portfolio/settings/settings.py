@@ -14,6 +14,8 @@ from dotenv import load_dotenv
 from pathlib import Path
 from django.contrib.messages import constants as messages
 
+from .env import env_bool
+
 # load .env
 load_dotenv()
 
@@ -28,18 +30,14 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 SECRET_KEY = os.environ["SECRET_KEY"]
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ["DEBUG"]
+DEBUG = env_bool("DEBUG")
 
-ADMIN = [('LokJing', 'lok.jing.lau.80@gmail.com')]
-
-MANAGERS = [('LokJing', 'lok.jing.lau.80@gmail.com')]
-
-if DEBUG == "True":
+if DEBUG:
     ALLOWED_HOSTS = ['*']
 else:
     ALLOWED_HOSTS = os.environ["ALLOWED_HOSTS"].split(',')
     CSRF_TRUSTED_ORIGINS = os.environ["CSRF_TRUSTED_ORIGINS"].split(',')
-    SECURE_SSL_REDIRECT = os.environ["SECURE_SSL_REDIRECT"]
+    SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", default=True)
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SECURE_HSTS_SECONDS = 2592000 
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
